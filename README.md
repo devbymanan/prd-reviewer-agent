@@ -2,6 +2,8 @@
 
 An automated Product Requirements Document (PRD) evaluator built with Streamlit, Anthropic Claude, and Google Gemini.
 
+New to Python? [BUILD_GUIDE.md](BUILD_GUIDE.md) walks through building, running and deploying this agent from scratch on Windows, with troubleshooting for every common error.
+
 ## Features
 - **Dual AI Provider Support:** Switch between Claude (`claude-sonnet-4-6`, `claude-haiku-4-5-20251001`, `claude-opus-4-6`) and Gemini (`gemini-3.5-flash-lite`, `gemini-3.8-flash`, `gemini-4-hydrogen`) with automatic retry/fallback.
 - **Multi-Format Input:** Upload `.pdf`, `.docx`, `.md`, or `.txt` PRDs, paste raw text, or test with the built-in sample PRD.
