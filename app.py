@@ -137,24 +137,26 @@ with st.sidebar:
     provider = st.radio(
         "AI Provider",
         options=["Claude (Anthropic API)", "Gemini (Google AI Studio)"],
-        index=0
+        index=1
     )
 
+    # The saved key is never put into the text box: a widget's value is sent to
+    # the visitor's browser, so a pre-filled key would be readable by anyone.
     if provider.startswith("Claude"):
-        api_key = st.text_input(
+        typed_key = st.text_input(
             "Anthropic API Key",
-            value=get_secret("ANTHROPIC_API_KEY"),
             type="password",
-            help="Requires a Claude Console API key (platform.claude.com), billed separately from Claude Pro."
+            help="Leave empty to use the key saved in secrets. Requires a Claude Console API key (platform.claude.com), billed separately from Claude Pro."
         )
+        api_key = typed_key or get_secret("ANTHROPIC_API_KEY")
         model_choice = st.selectbox("Claude Model", options=CLAUDE_MODELS, index=0)
     else:
-        api_key = st.text_input(
+        typed_key = st.text_input(
             "Gemini API Key",
-            value=get_secret("GEMINI_API_KEY"),
             type="password",
-            help="Free key from Google AI Studio (aistudio.google.com)"
+            help="Leave empty to use the key saved in secrets. Free key from Google AI Studio (aistudio.google.com)."
         )
+        api_key = typed_key or get_secret("GEMINI_API_KEY")
         model_choice = st.selectbox("Gemini Model", options=GEMINI_MODELS, index=0)
 
     st.divider()
