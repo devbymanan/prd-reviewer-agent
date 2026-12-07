@@ -1,7 +1,9 @@
-import os
+﻿import os
+import time
 import streamlit as st
 from google import genai
 from google.genai import types
+from anthropic import Anthropic
 from pydantic import BaseModel, Field
 from pypdf import PdfReader
 import docx
@@ -69,6 +71,55 @@ Users complain they get too many push notifications from our app and are turning
 - Users can tap the digest notification to open a summary screen in the app showing all bundled items.
 """
 
+CLAUDE_MODELS = ["claude-sonnet-4-6", "claude-haiku-4-5-20251001", "claude-opus-4-6"]
+GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-4-hydrogen"]
+
+def get_secret(key_name: str) -> str:
+    try:
+        return st.secrets.get(key_name, os.environ.get(key_name, ""))
+    except Exception:
+        return os.environ.get(key_name, "")
+
+def run_with_claude(api_key: str, model_name: str, prd_text: str) -> tuple[PRDReview, str]:
+    client = Anthropic(api_key=api_key)
+    response = client.messages.parse(
+        model=model_name,
+        max_tokens=4096,
+        system=SYSTEM_PROMPT,
+        messages=[
+            {"role": "user", "content": f"Please review and rate the following PRD:\n\n{prd_text}"}
+        ],
+        output_format=PRDReview,
+    )
+    return response.parsed_output, model_name
+
+def run_with_gemini(api_key: str, primary_model: str, prd_text: str) -> tuple[PRDReview, str]:
+    client = genai.Client(api_key=api_key)
+    models_to_try = [primary_model] + [m for m in GEMINI_MODELS if m != primary_model]
+    last_error = None
+
+    for model_name in models_to_try:
+        for _ in range(2):
+            try:
+                response = client.models.generate_content(
+                    model=model_name,
+                    contents=f"Please review and rate the following PRD:\n\n{prd_text}",
+                    config=types.GenerateContentConfig(
+                        system_instruction=SYSTEM_PROMPT,
+                        response_mime_type="application/json",
+                        response_schema=PRDReview,
+                    ),
+                )
+                return PRDReview.model_validate_json(response.text), model_name
+            except Exception as e:
+                last_error = e
+                if any(code in str(e) for code in ("503", "UNAVAILABLE", "429")):
+                    time.sleep(1.5)
+                    continue
+                raise e
+
+    raise RuntimeError(f"All Gemini models are temporarily busy. Last error: {last_error}")
+
 # ==========================================
 # 3. STREAMLIT UI CONFIGURATION
 # ==========================================
@@ -83,24 +134,29 @@ st.caption("Automated rubric grading, gap detection, and copy-pasteable requirem
 
 with st.sidebar:
     st.header("⚙️ Configuration")
-    default_key = ""
-    try:
-        default_key = st.secrets.get("GEMINI_API_KEY", os.environ.get("GEMINI_API_KEY", ""))
-    except Exception:
-        default_key = os.environ.get("GEMINI_API_KEY", "")
+    provider = st.radio(
+        "AI Provider",
+        options=["Claude (Anthropic API)", "Gemini (Google AI Studio)"],
+        index=0
+    )
 
-    api_key = st.text_input(
-        "Gemini API Key",
-        value=default_key,
-        type="password",
-        help="Get a free key from Google AI Studio (aistudio.google.com)"
-    )
-    model_choice = st.selectbox(
-        "Model",
-        options=["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-4-hydrogen"],
-        index=0,
-        help="3.5 Flash-Lite is fastest; 3.8 Flash & 4 Hydrogen give deeper architectural critique."
-    )
+    if provider.startswith("Claude"):
+        api_key = st.text_input(
+            "Anthropic API Key",
+            value=get_secret("ANTHROPIC_API_KEY"),
+            type="password",
+            help="Requires a Claude Console API key (platform.claude.com), billed separately from Claude Pro."
+        )
+        model_choice = st.selectbox("Claude Model", options=CLAUDE_MODELS, index=0)
+    else:
+        api_key = st.text_input(
+            "Gemini API Key",
+            value=get_secret("GEMINI_API_KEY"),
+            type="password",
+            help="Free key from Google AI Studio (aistudio.google.com)"
+        )
+        model_choice = st.selectbox("Gemini Model", options=GEMINI_MODELS, index=0)
+
     st.divider()
     st.markdown("### 📊 Scoring Rubric")
     st.markdown("""
@@ -149,24 +205,18 @@ prd_text = st.text_area(
 
 if st.button("🚀 Analyze & Rate PRD", type="primary", use_container_width=True):
     if not api_key:
-        st.error("Please enter your Gemini API Key in the left sidebar.")
+        st.error(f"Please enter your API Key for {provider} in the left sidebar.")
     elif not prd_text.strip():
         st.warning("Please upload a PRD file, paste text, or click 'Load Sample PRD'.")
     else:
         with st.spinner("Evaluating PRD against engineering & product rubric..."):
             try:
-                client = genai.Client(api_key=api_key)
-                response = client.models.generate_content(
-                    model=model_choice,
-                    contents=f"Please review and rate the following PRD:\n\n{prd_text}",
-                    config=types.GenerateContentConfig(
-                        system_instruction=SYSTEM_PROMPT,
-                        response_mime_type="application/json",
-                        response_schema=PRDReview,
-                    ),
-                )
-                review = PRDReview.model_validate_json(response.text)
+                if provider.startswith("Claude"):
+                    review, used_model = run_with_claude(api_key, model_choice, prd_text)
+                else:
+                    review, used_model = run_with_gemini(api_key, model_choice, prd_text)
                 st.session_state["last_review"] = review
+                st.session_state["used_model"] = used_model
             except Exception as e:
                 st.error(f"Agent execution failed: {e}")
 
@@ -177,6 +227,8 @@ if "last_review" in st.session_state:
     review: PRDReview = st.session_state["last_review"]
     st.divider()
     st.subheader(f"Evaluation Report: {review.product_title}")
+    if "used_model" in st.session_state:
+        st.caption(f"Evaluated using `{st.session_state['used_model']}`")
 
     m1, m2, m3 = st.columns(3)
     m1.metric("Overall Rating", f"{review.overall_score:.1f} / 5.0")
