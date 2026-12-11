@@ -1,78 +1,19 @@
-﻿import os
-import time
+﻿"""Web page for the PRD Assessment Agent. Run with:  python -m streamlit run app.py"""
+
+import os
+from pathlib import Path
+
 import streamlit as st
-from google import genai
-from google.genai import types
-from anthropic import Anthropic
-from pydantic import BaseModel, Field
-from pypdf import PdfReader
-import docx
 
-# ==========================================
-# 1. STRUCTURED OUTPUT SCHEMAS
-# ==========================================
-class CriterionScore(BaseModel):
-    criterion: str = Field(description="Name of the evaluation dimension")
-    score: int = Field(description="Strict integer score from 1 (Missing/Poor) to 5 (Production-Ready)")
-    evidence_quote: str = Field(description="Direct quote or factual observation from the PRD justifying the score")
-    gap_analysis: str = Field(description="Specific ambiguity, missing edge case, or weakness found")
-    actionable_rewrite: str = Field(description="Concrete, copy-pasteable text, user story, or acceptance criteria to fix the gap")
+import agent
 
-class PRDReview(BaseModel):
-    product_title: str = Field(description="Extracted title of the feature or product")
-    overall_score: float = Field(description="Weighted average score out of 5.0, rounded to 1 decimal place")
-    readiness_status: str = Field(description="Must be one of: 'Ready for Engineering', 'Needs Minor Edits', or 'Major Revision Required'")
-    executive_summary: str = Field(description="Concise 3-sentence summary of overall quality and primary blockers")
-    top_strengths: list[str] = Field(description="Top 2-3 things done well in the PRD")
-    critical_blockers: list[str] = Field(description="Top 2-3 issues that would block engineers from building this immediately")
-    criteria_breakdown: list[CriterionScore] = Field(description="Evaluation across all 5 core rubric criteria")
-    missing_sections: list[str] = Field(description="List of standard PRD sections completely absent from the document")
+SAMPLES = Path(__file__).parent / "samples"
+VERDICT_STYLE = {
+    agent.VERDICTS[0]: st.success,
+    agent.VERDICTS[1]: st.warning,
+    agent.VERDICTS[2]: st.error,
+}
 
-# ==========================================
-# 2. RUBRIC & SYSTEM INSTRUCTIONS
-# ==========================================
-SYSTEM_PROMPT = """
-You are a Principal Product Manager and Staff Systems Architect reviewing a Product Requirements Document (PRD).
-Your job is to rigorously evaluate the PRD, assign objective scores (1 to 5), and provide immediately actionable, copy-pasteable improvements.
-
-Evaluate strictly across these 5 criteria:
-1. Problem Statement & Success Metrics (KPIs): Is the user pain point backed by context, and are there measurable quantitative metrics (e.g., conversion rate, latency, adoption)?
-2. User Personas & Scope Boundaries: Are target users clearly defined, along with explicit "In Scope" and "Out of Scope" / Non-Goals to prevent scope creep?
-3. Functional Requirements & User Flows: Are user stories and acceptance criteria (Given/When/Then) unambiguous enough for an engineer to implement without guessing?
-4. Edge Cases & Error States: Does the PRD account for empty states, network/API failures, permissions, rate limits, and invalid user inputs?
-5. Non-Functional Requirements (NFRs): Are security, privacy/compliance, performance/latency targets, accessibility, and telemetry/analytics events specified?
-
-Scoring Guide:
-- 1: Missing or completely vague.
-- 2: Mentioned briefly, but lacks actionable detail.
-- 3: Covers the happy path, but misses edge cases or metrics.
-- 4: Solid and clear, minor gaps remain.
-- 5: Comprehensive, unambiguous, engineering-ready.
-
-Rules:
-- Never give generic advice like "add more edge cases." Write the actual edge cases and acceptance criteria in `actionable_rewrite`.
-- Cite actual text or explicit omissions in `evidence_quote`.
-- Calculate `overall_score` accurately as the average of the 5 criterion scores.
-"""
-
-SAMPLE_PRD = """# PRD: Smart Notification Digest
-
-## 1. Problem Statement
-Users complain they get too many push notifications from our app and are turning off notifications completely. We want to add a daily digest feature so they get fewer interruptions.
-
-## 2. Goals
-- Reduce notification fatigue.
-- Keep users engaged with the app.
-
-## 3. Requirements
-- Add a toggle in Settings called "Daily Digest".
-- When enabled, bundle non-urgent notifications and send them once a day at 8:00 AM.
-- Urgent notifications (like password resets or direct messages) should still come through immediately.
-- Users can tap the digest notification to open a summary screen in the app showing all bundled items.
-"""
-
-CLAUDE_MODELS = ["claude-sonnet-4-6", "claude-haiku-4-5-20251001", "claude-opus-4-6"]
-GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-4-hydrogen"]
 
 def get_secret(key_name: str) -> str:
     try:
@@ -80,229 +21,162 @@ def get_secret(key_name: str) -> str:
     except Exception:
         return os.environ.get(key_name, "")
 
-def run_with_claude(api_key: str, model_name: str, prd_text: str) -> tuple[PRDReview, str]:
-    client = Anthropic(api_key=api_key)
-    response = client.messages.parse(
-        model=model_name,
-        max_tokens=4096,
-        system=SYSTEM_PROMPT,
-        messages=[
-            {"role": "user", "content": f"Please review and rate the following PRD:\n\n{prd_text}"}
-        ],
-        output_format=PRDReview,
-    )
-    return response.parsed_output, model_name
 
-def run_with_gemini(api_key: str, primary_model: str, prd_text: str) -> tuple[PRDReview, str]:
-    client = genai.Client(api_key=api_key)
-    models_to_try = [primary_model] + [m for m in GEMINI_MODELS if m != primary_model]
-    last_error = None
+def load_sample(file_name: str) -> None:
+    st.session_state["prd_input"] = (SAMPLES / file_name).read_text(encoding="utf-8")
 
-    for model_name in models_to_try:
-        for _ in range(2):
-            try:
-                response = client.models.generate_content(
-                    model=model_name,
-                    contents=f"Please review and rate the following PRD:\n\n{prd_text}",
-                    config=types.GenerateContentConfig(
-                        system_instruction=SYSTEM_PROMPT,
-                        response_mime_type="application/json",
-                        response_schema=PRDReview,
-                    ),
-                )
-                return PRDReview.model_validate_json(response.text), model_name
-            except Exception as e:
-                last_error = e
-                if any(code in str(e) for code in ("503", "UNAVAILABLE", "429")):
-                    time.sleep(1.5)
-                    continue
-                raise e
-
-    raise RuntimeError(f"All Gemini models are temporarily busy. Last error: {last_error}")
 
 # ==========================================
-# 3. STREAMLIT UI CONFIGURATION
+# PAGE SETUP AND SIDEBAR
 # ==========================================
-st.set_page_config(
-    page_title="PRD Review & Rating Agent",
-    page_icon="📋",
-    layout="wide"
-)
-
-st.title("📋 AI PRD Reviewer & Rating Agent")
-st.caption("Automated rubric grading, gap detection, and copy-pasteable requirement improvements.")
+st.set_page_config(page_title="PRD Assessment Agent", page_icon="📋", layout="wide")
+st.title("📋 PRD Assessment Agent")
+st.caption("Validates (are we building the right thing?) and verifies (is the document built right?) "
+           "a Product Requirements Document.")
 
 with st.sidebar:
-    st.header("⚙️ Configuration")
-    provider = st.radio(
-        "AI Provider",
-        options=["Claude (Anthropic API)", "Gemini (Google AI Studio)"],
-        index=1
-    )
-
+    st.header("⚙️ Settings")
     # The saved key is never put into the text box: a widget's value is sent to
     # the visitor's browser, so a pre-filled key would be readable by anyone.
-    if provider.startswith("Claude"):
-        typed_key = st.text_input(
-            "Anthropic API Key",
-            type="password",
-            help="Leave empty to use the key saved in secrets. Requires a Claude Console API key (platform.claude.com), billed separately from Claude Pro."
-        )
-        api_key = typed_key or get_secret("ANTHROPIC_API_KEY")
-        model_choice = st.selectbox("Claude Model", options=CLAUDE_MODELS, index=0)
-    else:
-        typed_key = st.text_input(
-            "Gemini API Key",
-            type="password",
-            help="Leave empty to use the key saved in secrets. Free key from Google AI Studio (aistudio.google.com)."
-        )
-        api_key = typed_key or get_secret("GEMINI_API_KEY")
-        model_choice = st.selectbox("Gemini Model", options=GEMINI_MODELS, index=0)
+    typed_key = st.text_input("Gemini API Key", type="password",
+                              help="Leave empty to use the key saved in secrets. "
+                                   "Free key from Google AI Studio (aistudio.google.com).")
+    api_key = typed_key or get_secret("GEMINI_API_KEY")
+    model_choice = st.selectbox("Gemini Model", options=agent.GEMINI_MODELS, index=0)
 
     st.divider()
-    st.markdown("### 📊 Scoring Rubric")
-    st.markdown("""
-    - **1/5:** Missing / Vague
-    - **2/5:** Mentioned, lacks detail
-    - **3/5:** Happy path only
-    - **4/5:** Clear, minor gaps
-    - **5/5:** Engineering-ready
-    """)
+    st.markdown("### Verdict rules")
+    st.markdown(
+        "- **Ready for Engineering Handoff:** overall 4.0 or more, no missing core section, no P0 blocker\n"
+        "- **Major Gaps / Re-scope Required:** overall below 2.5, or 3+ missing sections, or 3+ P0 blockers\n"
+        "- **Needs Product Refinement:** everything in between")
+    st.markdown("### Scores")
+    st.markdown("- Sections: 0 (missing) to 5\n- Validation and verification dimensions: 1 to 5\n"
+                "- Overall: average of the validation and verification averages")
+    st.caption(f"Prompt version {agent.PROMPT_VERSION}")
 
-col_input, col_sample = st.columns([3, 1])
-with col_sample:
-    st.write("")
-    st.write("")
-    if st.button("Load Sample PRD", use_container_width=True):
-        st.session_state["prd_input"] = SAMPLE_PRD
+# ==========================================
+# INPUT
+# ==========================================
+col_flawed, col_strong = st.columns(2)
+col_flawed.button("Load flawed sample PRD", width="stretch",
+                  on_click=load_sample, args=("flawed_prd.md",))
+col_strong.button("Load strong sample PRD", width="stretch",
+                  on_click=load_sample, args=("strong_prd.md",))
 
-uploaded_file = st.file_uploader(
-    "Upload PRD Document (.pdf, .docx, .md, .txt)",
-    type=["pdf", "docx", "md", "txt"]
-)
+uploaded = st.file_uploader("Upload a PRD (.pdf, .docx, .md, .txt)", type=["pdf", "docx", "md", "txt"])
+if uploaded is not None:
+    file_id = (uploaded.name, uploaded.size)
+    if st.session_state.get("loaded_file") != file_id:   # read each new file once only
+        st.session_state["loaded_file"] = file_id
+        try:
+            st.session_state["prd_input"] = agent.read_document(uploaded.name, uploaded.getvalue())
+            st.success(f"Loaded `{uploaded.name}` ({len(st.session_state['prd_input']):,} characters)")
+        except Exception as error:
+            st.error(f"Could not read `{uploaded.name}`: {error}")
 
-if uploaded_file is not None:
-    try:
-        filename = uploaded_file.name.lower()
-        if filename.endswith(".pdf"):
-            reader = PdfReader(uploaded_file)
-            extracted = "\n".join(page.extract_text() or "" for page in reader.pages)
-            st.session_state["prd_input"] = extracted
-        elif filename.endswith(".docx"):
-            doc = docx.Document(uploaded_file)
-            extracted = "\n".join(p.text for p in doc.paragraphs if p.text.strip())
-            st.session_state["prd_input"] = extracted
-        else:
-            st.session_state["prd_input"] = uploaded_file.read().decode("utf-8")
-        st.success(f"Loaded `{uploaded_file.name}` ({len(st.session_state['prd_input'])} characters)")
-    except Exception as e:
-        st.error(f"Error reading file: {e}")
+prd_text = st.text_area("PRD content (paste or edit):", key="prd_input", height=280,
+                        placeholder="Paste your Product Requirements Document here...")
 
-prd_text = st.text_area(
-    "PRD Content (Paste or edit below):",
-    value=st.session_state.get("prd_input", ""),
-    height=260,
-    placeholder="Paste your Product Requirements Document here..."
-)
-
-if st.button("🚀 Analyze & Rate PRD", type="primary", use_container_width=True):
+if st.button("🔍 Assess PRD", type="primary", width="stretch"):
     if not api_key:
-        st.error(f"Please enter your API Key for {provider} in the left sidebar.")
-    elif not prd_text.strip():
-        st.warning("Please upload a PRD file, paste text, or click 'Load Sample PRD'.")
+        st.error("Add your Gemini API key in the sidebar, or save it in .streamlit/secrets.toml.")
     else:
-        with st.spinner("Evaluating PRD against engineering & product rubric..."):
-            try:
-                if provider.startswith("Claude"):
-                    review, used_model = run_with_claude(api_key, model_choice, prd_text)
-                else:
-                    review, used_model = run_with_gemini(api_key, model_choice, prd_text)
-                st.session_state["last_review"] = review
-                st.session_state["used_model"] = used_model
-            except Exception as e:
-                st.error(f"Agent execution failed: {e}")
+        try:
+            with st.spinner("Validating and verifying the PRD... this takes 20 to 90 seconds."):
+                st.session_state["report"] = agent.assess_prd(prd_text, api_key, model_choice)
+        except ValueError as error:          # problems with the input itself
+            st.warning(str(error))
+        except Exception as error:           # problems reaching or using the AI
+            st.error(f"The assessment failed: {error}")
 
 # ==========================================
-# 4. RESULTS DASHBOARD & EXPORT
+# REPORT
 # ==========================================
-if "last_review" in st.session_state:
-    review: PRDReview = st.session_state["last_review"]
+report: agent.AssessmentReport | None = st.session_state.get("report")
+if report is not None:
+    a = report.assessment
     st.divider()
-    st.subheader(f"Evaluation Report: {review.product_title}")
-    if "used_model" in st.session_state:
-        st.caption(f"Evaluated using `{st.session_state['used_model']}`")
+    st.subheader(f"Assessment: {a.product_title}")
+    st.caption(f"Assessed with `{report.model_used}`, prompt version {report.prompt_version}")
 
-    m1, m2, m3 = st.columns(3)
-    m1.metric("Overall Rating", f"{review.overall_score:.1f} / 5.0")
-    m2.metric("Readiness Status", review.readiness_status)
-    m3.metric("Missing Sections", f"{len(review.missing_sections)} detected")
+    VERDICT_STYLE.get(report.verdict, st.info)(f"**Verdict: {report.verdict}**\n\n"
+                                               + "\n".join(f"- {r}" for r in report.verdict_reasons))
+    for warning in report.warnings:
+        st.warning(warning)
 
-    st.info(f"**Executive Summary:** {review.executive_summary}")
+    p0 = sum(1 for f in a.prioritized_findings if f.priority == "P0 Blocker")
+    missing = sum(1 for s in a.section_checks if s.status == "Missing")
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric("Overall score", f"{report.overall_score:.1f} / 5")
+    m2.metric("Validation", f"{report.validation_score:.1f} / 5")
+    m3.metric("Verification", f"{report.verification_score:.1f} / 5")
+    m4.metric("P0 blockers / missing sections", f"{p0} / {missing}")
 
-    c1, c2 = st.columns(2)
-    with c1:
-        st.markdown("#### ✅ Top Strengths")
-        for s in review.top_strengths:
-            st.markdown(f"- {s}")
-    with c2:
-        st.markdown("#### 🚨 Critical Blockers")
-        for b in review.critical_blockers:
-            st.markdown(f"- {b}")
+    st.info(f"**Executive summary:** {a.executive_summary}")
 
-    if review.missing_sections:
-        st.warning("**Missing Standard Sections:** " + ", ".join(review.missing_sections))
+    tabs = st.tabs(["Prioritized findings", "Completeness", "Consistency",
+                    "Ambiguity & scope", "Value alignment", "Scores"])
 
-    st.markdown("### 🔍 Criterion-by-Criterion Breakdown & Fixes")
-    for item in review.criteria_breakdown:
-        badge = "🟢" if item.score >= 4 else ("🟡" if item.score == 3 else "🔴")
-        with st.expander(f"{badge} {item.criterion} — Score: {item.score}/5", expanded=True):
-            st.markdown(f"**Evidence in PRD:** _{item.evidence_quote}_")
-            st.markdown(f"**Gap Analysis:** {item.gap_analysis}")
-            st.markdown("**Suggested Addition / Rewrite (Copy-Paste Ready):**")
-            st.code(item.actionable_rewrite, language="markdown")
+    with tabs[0]:
+        badge = {"P0 Blocker": "🔴", "P1 High": "🟠", "P2 Medium": "🟡", "P3 Low": "⚪"}
+        if not a.prioritized_findings:
+            st.write("No findings.")
+        for i, f in enumerate(a.prioritized_findings, 1):
+            with st.container(border=True):
+                st.markdown(f"**{i}. {badge[f.priority]} {f.priority} · {f.category}** · _{f.reference}_")
+                st.markdown(f.issue)
+                st.markdown(f"**Fix:** {f.recommended_fix}")
 
-    md_lines = [
-        f"# PRD Review Report: {review.product_title}",
-        f"- **Overall Score:** {review.overall_score:.1f} / 5.0",
-        f"- **Status:** {review.readiness_status}",
-        "",
-        "## Executive Summary",
-        review.executive_summary,
-        "",
-        "## Critical Blockers",
-    ]
-    md_lines.extend(f"- {b}" for b in review.critical_blockers)
-    md_lines.append("")
-    md_lines.append("## Detailed Rubric Breakdown")
+    with tabs[1]:
+        st.markdown("#### Section-by-section scores")
+        st.dataframe([{"Section": s.section, "Status": s.status, "Score (0-5)": s.score,
+                       "Evidence": s.evidence, "Gap": s.gap} for s in a.section_checks],
+                     hide_index=True, width="stretch")
+        c1, c2 = st.columns(2)
+        with c1:
+            st.markdown("#### Undefined edge cases")
+            for e in a.undefined_edge_cases or ["None found"]:
+                st.markdown(f"- {e}")
+        with c2:
+            st.markdown("#### Unaddressed user journeys")
+            for j in a.unaddressed_user_journeys or ["None found"]:
+                st.markdown(f"- {j}")
 
-    for item in review.criteria_breakdown:
-        md_lines.extend([
-            "",
-            f"### {item.criterion} ({item.score}/5)",
-            f"- **Evidence:** {item.evidence_quote}",
-            f"- **Gap:** {item.gap_analysis}",
-            "- **Suggested Fix:**",
-            "```markdown",
-            item.actionable_rewrite,
-            "```"
-        ])
+    with tabs[2]:
+        if not a.consistency_issues:
+            st.write("No contradictions found.")
+        for c in a.consistency_issues:
+            with st.container(border=True):
+                st.markdown(f"**{c.conflict_type}** · _{', '.join(c.references)}_")
+                st.markdown(c.description)
+                st.markdown(f"**Fix:** {c.recommended_fix}")
 
-    md_report = "\n".join(md_lines)
+    with tabs[3]:
+        if not a.ambiguity_items:
+            st.write("No vague or unquantified text found.")
+        for item in a.ambiguity_items:
+            with st.container(border=True):
+                st.markdown(f"**{item.issue_type}** · _{item.reference}_")
+                st.markdown(f"> {item.original_text}")
+                st.markdown("**Rewrite (copy-paste ready):**")
+                st.code(item.concrete_rewrite, language="text")
 
-    dl1, dl2 = st.columns(2)
-    with dl1:
-        st.download_button(
-            label="📥 Download Review Report (.md)",
-            data=md_report,
-            file_name="prd_review_report.md",
-            mime="text/markdown",
-            use_container_width=True
-        )
-    with dl2:
-        st.download_button(
-            label="📥 Download Raw JSON Output (.json)",
-            data=review.model_dump_json(indent=2),
-            file_name="prd_review.json",
-            mime="application/json",
-            use_container_width=True
-        )
+    with tabs[4]:
+        st.dataframe([{"Feature": f.feature, "Pain point": f.user_pain_point,
+                       "Business objective": f.business_objective, "Alignment": f.alignment,
+                       "Flags": ", ".join(f.flags) or "None", "Recommendation": f.recommendation}
+                      for f in a.feature_alignment], hide_index=True, width="stretch")
+
+    with tabs[5]:
+        st.dataframe([{"Type": "Validation", "Dimension": s.dimension, "Score (1-5)": s.score,
+                       "Rationale": s.rationale} for s in a.validation_scores]
+                     + [{"Type": "Verification", "Dimension": s.dimension, "Score (1-5)": s.score,
+                         "Rationale": s.rationale} for s in a.verification_scores],
+                     hide_index=True, width="stretch")
+
+    d1, d2 = st.columns(2)
+    d1.download_button("📥 Download report (.md)", data=agent.build_markdown_report(report),
+                       file_name="prd_assessment_report.md", mime="text/markdown", width="stretch")
+    d2.download_button("📥 Download raw data (.json)", data=report.model_dump_json(indent=2),
+                       file_name="prd_assessment.json", mime="application/json", width="stretch")

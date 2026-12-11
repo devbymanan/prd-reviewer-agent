@@ -1,30 +1,45 @@
-# AI PRD Reviewer & Rating Agent
+# PRD Assessment Agent
 
-An automated Product Requirements Document (PRD) evaluator built with Streamlit, Anthropic Claude, and Google Gemini.
+An AI agent that **validates** and **verifies** a Product Requirements Document (PRD), built with Python, Streamlit, Pydantic and the free Google Gemini API.
 
-New to Python? [BUILD_GUIDE.md](BUILD_GUIDE.md) walks through building, running and deploying this agent from scratch on Windows, with troubleshooting for every common error.
+- **Validation** (are we building the right thing?): problem clarity, product-market fit, business value, customer alignment.
+- **Verification** (is the document built right?): structural completeness, requirement clarity, acceptance criteria quality, metric measurability, internal consistency.
 
-## Features
-- **Dual AI Provider Support:** Switch between Claude (`claude-sonnet-4-6`, `claude-haiku-4-5-20251001`, `claude-opus-4-6`) and Gemini (`gemini-3.5-flash-lite`, `gemini-3.8-flash`, `gemini-4-hydrogen`) with automatic retry/fallback.
-- **Multi-Format Input:** Upload `.pdf`, `.docx`, `.md`, or `.txt` PRDs, paste raw text, or test with the built-in sample PRD.
-- **Structured Rubric Grading:** Scores 1–5 across 5 engineering and product dimensions using strict Pydantic schemas.
-- **Copy-Pasteable Rewrites:** Generates exact user stories, acceptance criteria, and edge-case specs for weak sections.
-- **Exportable Reports:** Download the full review as a Markdown report or structured JSON.
+New to Python or AI? [BUILD_GUIDE.md](BUILD_GUIDE.md) is a step-by-step tutorial for recreating this agent from scratch on Windows, including the testing and iteration log.
 
-## Local Setup (Windows PowerShell)
+## What the report contains
+
+- **Completeness check:** the nine core sections (Problem Statement, Target Personas, User Stories, Functional Scope, Out-of-Scope, Success Metrics / KPIs, Dependencies, Risks, Rollout Plan), each scored 0-5, plus undefined edge cases and unaddressed user journeys.
+- **Consistency and conflict detection:** timeline vs. scope, personas vs. user stories, KPIs vs. goals, scope vs. out-of-scope.
+- **Ambiguity and scope audit:** vague claims, unquantified goals, missing acceptance criteria, each with a concrete rewrite.
+- **Value and problem-solution alignment:** every feature mapped to a pain point and business objective, with feature creep, solution-first bias and low-value features flagged.
+- **Verdict and prioritized findings:** Ready for Engineering Handoff, Needs Product Refinement, or Major Gaps / Re-scope Required, decided by fixed rules from the scores, plus P0-P3 findings with exact references and fixes.
+
+## Files
+
+| File | Purpose |
+| --- | --- |
+| `agent.py` | The agent: output template, system prompt, input checks, Gemini call, verdict rules, Markdown report |
+| `app.py` | The Streamlit web page |
+| `evaluate.py` | Runs the agent on the sample PRDs and checks it against the answer key |
+| `samples/` | A flawed PRD with planted problems, its answer key, and a strong PRD |
+| `tests/` | Offline unit tests (no API key needed) |
+| `test_results/` | Saved test runs used in the testing and iteration log |
+| `check_models.py` | Lists the Gemini models your key can use |
+
+## Quick start (Windows PowerShell)
+
 ```powershell
-python -m venv venv
+py -3.12 -m venv venv
 .\venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 python -m streamlit run app.py
 ```
 
-## API Keys
-Add your keys to `.streamlit/secrets.toml` locally (git-ignored), or to **Advanced settings → Secrets** on Streamlit Community Cloud:
+Put your free Gemini key in `.streamlit/secrets.toml` (git-ignored) or in Streamlit Cloud's Secrets:
 
 ```toml
-ANTHROPIC_API_KEY = "sk-ant-..."
-GEMINI_API_KEY = "AIza..."
+GEMINI_API_KEY = "your-key"
 ```
 
-A Claude API key comes from the Claude Console (platform.claude.com) and is billed separately from a Claude Pro subscription. A Gemini key is free from Google AI Studio (aistudio.google.com). You can also paste either key into the sidebar at runtime.
+Run the offline tests with `python -m unittest discover -s tests -v`, and the live evaluation with `python evaluate.py`.
