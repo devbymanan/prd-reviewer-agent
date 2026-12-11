@@ -56,7 +56,7 @@ Plan on 2 to 3 hours the first time, including testing.
 3. Replace anything in angle brackets, such as `<your-name>`, brackets included.
 4. When something fails, search for the error's words in Troubleshooting.
 
-Tested on Windows 11 with Python 3.11.3, Streamlit 1.68.0, google-genai 3.7.0, Pydantic 2.14.4, pypdf 7.2.0, python-docx 1.2.0 and Git 2.55.
+Tested on Windows 11 with Python 3.11.3 and 3.14.7, Streamlit 1.68.0, google-genai 3.7.0, Pydantic 2.14.4, pypdf 7.2.0, python-docx 1.2.0 and Git 2.55.
 
 ## Part 1: Install the tools
 
@@ -70,7 +70,7 @@ After installing any program, **close every PowerShell window and open a new one
 
 ### 1.2 Install Python
 
-Use **Python 3.12**. Python 3.11, which this tutorial was tested on, works too. Avoid a version released in the last few months: libraries take time to publish ready-made packages for it, and installs then fail with build errors.
+Use **Python 3.12**. The tutorial was tested on Python 3.11 and 3.14, so any version from 3.11 to 3.14 works; if you use another one, type its number instead of 3.12 in every py command. Avoid a version released in the last few months: libraries take time to publish ready-made packages for it, and installs then fail with build errors.
 
 1. Go to [python.org/downloads/windows](https://www.python.org/downloads/windows/).
 2. Download and run the **Python install manager**, accepting the defaults.
@@ -1942,6 +1942,8 @@ The first time, Streamlit may ask for an email address: press **Enter** to skip.
 2. Click **Load flawed sample PRD**. The FitCircle PRD appears in the text box.
 3. Click **Assess PRD** and wait 20 to 90 seconds.
 
+**The key box is empty on purpose.** Your saved key is in use, but it is never shown in that box: anything in a box is sent to the visitor's browser, where anyone could read it (see the Security checklist). If no key were found at all, a red message asking for one would appear when you click **Assess PRD**.
+
 **Check:** a red box says **Verdict: Major Gaps / Re-scope Required**, and a yellow box says the PRD contains instructions aimed at the reviewer. In our run the overall score was 1.2 out of 5, with the reasons "Overall score 1.2 is below 2.5" and "3 of the 9 core sections are missing". Your numbers can differ by a few tenths; the verdict should not.
 
 ### 8.3 How to read the report
@@ -2065,6 +2067,19 @@ Use the same loop when you change the agent, or test it on a new flawed PRD of y
 4. Test looked in the wrong place: correct the answer key, then re-score every saved run with `--recheck`.
 5. Repeat from step 1, and add a row to your own copy of this log.
 
+### 9.7 Replication check: rebuilding from this tutorial
+
+To prove the tutorial alone is enough, the agent was rebuilt in an empty folder using only this document: a new venv on Python 3.14.7, every file copied from the code blocks above, and every **Check** run as written.
+
+| Step | Result |
+| --- | --- |
+| Files copied from Parts 5 and 7 | All 10 identical to the tested project |
+| Libraries installed (5.1) | Installed with no errors on Python 3.14.7 |
+| Checks in Parts 2, 3, 5 and 7 | All passed; 31 of 31 unit tests OK |
+| `python evaluate.py --sample flawed` | Major Gaps / Re-scope Required, 16 / 16 checks passed |
+
+The rebuild found one mistake in the tutorial itself: Troubleshooting gave the wrong error message for running the tests from the wrong folder. It was corrected, and Part 8.2 now explains why the key box starts empty.
+
 ## Part 10: Put it on GitHub and publish it online
 
 GitHub stores your code; Streamlit Community Cloud runs it for free at a public address. The only file that must never reach GitHub is `secrets.toml`, and the `.gitignore` file from Part 5 keeps it out.
@@ -2176,7 +2191,7 @@ Find the words of your error in the left column.
 | --- | --- | --- |
 | `Error parsing secrets file ... Invalid statement (at line 1, column 1)` | `secrets.toml` has an invisible BOM marker | In VS Code: click **UTF-8 with BOM** (bottom right) > **Save with Encoding** > **UTF-8** |
 | "Add your Gemini API key" although `secrets.toml` has it | File in the wrong folder or name misspelled, or the app was started from another folder | The file must be `.streamlit\secrets.toml` inside the project folder, and you must start the app from that folder |
-| `ModuleNotFoundError: No module named 'agent'` when running tests | PowerShell is not in the project folder | `cd $HOME\prd-assessment-agent`, then run the test command again |
+| `ImportError: Start directory is not importable: 'tests'` when running tests | PowerShell is not in the project folder | `cd $HOME\prd-assessment-agent`, then run the test command again |
 | `No Gemini API key found` from `evaluate.py` | Same as above, for the test script | Fix `secrets.toml` (Part 3.2) |
 | `IndentationError` or `SyntaxError` | Code lost spaces while pasting | Delete the file's contents and paste the whole code block again |
 | `Port 8501 is already in use` | Another copy of the app is running | Ctrl+C in the other window, or `python -m streamlit run app.py --server.port 8502` |
