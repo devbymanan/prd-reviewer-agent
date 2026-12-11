@@ -1,4 +1,4 @@
-﻿"""Web page for the PRD Assessment Agent. Run with:  python -m streamlit run app.py"""
+"""Web page for the PRD Assessment Agent. Run with:  python -m streamlit run app.py"""
 
 import os
 from pathlib import Path
@@ -163,10 +163,18 @@ if report is not None:
                 st.code(item.concrete_rewrite, language="text")
 
     with tabs[4]:
-        st.dataframe([{"Feature": f.feature, "Pain point": f.user_pain_point,
-                       "Business objective": f.business_objective, "Alignment": f.alignment,
-                       "Flags": ", ".join(f.flags) or "None", "Recommendation": f.recommendation}
-                      for f in a.feature_alignment], hide_index=True, width="stretch")
+        # Cards instead of a table: tables cut long text off, and here every sentence matters.
+        icon = {"Strong": "🟢", "Weak": "🟡", "None": "🔴"}
+        if not a.feature_alignment:
+            st.write("No features found.")
+        for f in a.feature_alignment:
+            with st.container(border=True):
+                flags = " · ".join(f"`{x}`" for x in f.flags)
+                st.markdown(f"**{icon[f.alignment]} {f.feature}** · _{f.reference}_ {flags}")
+                st.markdown(f"**Pain point:** {f.user_pain_point}  \n"
+                            f"**Business objective:** {f.business_objective}  \n"
+                            f"**Alignment:** {f.alignment}  \n"
+                            f"**Recommendation:** {f.recommendation}")
 
     with tabs[5]:
         st.dataframe([{"Type": "Validation", "Dimension": s.dimension, "Score (1-5)": s.score,

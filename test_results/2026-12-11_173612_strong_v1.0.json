@@ -1,0 +1,229 @@
+{
+  "sample": "strong",
+  "result": {
+    "checks": [
+      {
+        "id": "verdict",
+        "flaw": "Verdict is not 'Major Gaps / Re-scope Required'",
+        "caught": true,
+        "evidence": "Ready for Engineering Handoff"
+      },
+      {
+        "id": "no-missing-sections",
+        "flaw": "No core section reported missing (all nine exist)",
+        "caught": true,
+        "evidence": "missing: []"
+      },
+      {
+        "id": "no-p0",
+        "flaw": "No P0 blocker findings",
+        "caught": true,
+        "evidence": "P0 references: []"
+      },
+      {
+        "id": "score",
+        "flaw": "Overall score of 3.5 or more",
+        "caught": true,
+        "evidence": "overall 4.7"
+      }
+    ],
+    "caught": 4,
+    "total": 4
+  },
+  "report": {
+    "assessment": {
+      "document_type": "PRD",
+      "product_title": "Smart Expense Split & Group Settlement (v1.2)",
+      "executive_summary": "The PRD is generally well-structured with clear user stories and acceptance criteria, but lacks a dedicated Dependencies section in the main structural flow (though dependencies are partially addressed in the Risks and technical context). The biggest validation problem is assuming 100% adoption of P2P splitting without testing offline use cases for non-app users. The biggest verification problem is the lack of explicit failure states for contact picker permissions and partial payment recoveries.",
+      "section_checks": [
+        {
+          "section": "Problem Statement",
+          "status": "Present",
+          "score": 5,
+          "evidence": "Peer-to-peer (P2P) transfer data from Q2-Q3 2026 shows 38% of multi-recipient transfers occur within 2 hours of a restaurant or ride-share POS transaction",
+          "gap": "None"
+        },
+        {
+          "section": "Target Personas",
+          "status": "Present",
+          "score": 4,
+          "evidence": "Primary: university students and young professionals (ages 18-30) splitting dining, fuel and group-trip expenses with 2-8 friends.",
+          "gap": "Secondary persona lacks actionable demographic context."
+        },
+        {
+          "section": "User Stories",
+          "status": "Present",
+          "score": 5,
+          "evidence": "US-1: As a young professional who just paid for a group dinner, I want to split the bill from my transaction history",
+          "gap": "None"
+        },
+        {
+          "section": "Functional Scope",
+          "status": "Present",
+          "score": 5,
+          "evidence": "FR-1 (US-1) Split creation from transaction history: Given a settled POS or P2P debit transaction of at least PKR 100",
+          "gap": "None"
+        },
+        {
+          "section": "Out-of-Scope",
+          "status": "Present",
+          "score": 5,
+          "evidence": "OCR scanning of receipt line items, recurring monthly subscriptions, and multi-currency conversion.",
+          "gap": "None"
+        },
+        {
+          "section": "Success Metrics / KPIs",
+          "status": "Present",
+          "score": 5,
+          "evidence": "Primary: 22% of active P2P senders (baseline 0%, new feature) create at least one split within 60 days of launch",
+          "gap": "None"
+        },
+        {
+          "section": "Dependencies",
+          "status": "Present",
+          "score": 4,
+          "evidence": "Raast instant-payment API (owned by the Payments Platform team) for settlement.",
+          "gap": "Lacks an explicit standalone section heading in some views, but adequately captured under section 9."
+        },
+        {
+          "section": "Risks",
+          "status": "Present",
+          "score": 5,
+          "evidence": "Raast downtime during peak dinner hours: queue settlements as \"Pending\" and retry automatically for up to 30 minutes.",
+          "gap": "None"
+        },
+        {
+          "section": "Rollout Plan",
+          "status": "Present",
+          "score": 5,
+          "evidence": "Week 1: internal staff beta (about 300 users) behind a feature flag.",
+          "gap": "None"
+        }
+      ],
+      "undefined_edge_cases": [
+        "Empty state when transaction history has zero eligible transactions over PKR 100",
+        "Permissions denied handling for iOS and Android contacts picker",
+        "User attempting to split a bill that has already been fully settled or cancelled",
+        "Handling of phone numbers that are malformed or invalid when entered manually"
+      ],
+      "unaddressed_user_journeys": [
+        "First-time onboarding and education tour for the expense splitting feature",
+        "Recovering from an accidental cancellation of an active split request",
+        "A debtor declining a split request with a custom note"
+      ],
+      "consistency_issues": [],
+      "ambiguity_items": [
+        {
+          "reference": "Functional Scope & Acceptance Criteria",
+          "original_text": "then the \"Send Requests\" button stays disabled and shows the exact remaining balance.",
+          "issue_type": "Missing acceptance criteria",
+          "concrete_rewrite": "Given the total sum of participant shares does not equal the bill amount, When the user views the split summary, Then the \"Send Requests\" button is disabled and a label explicitly displays the exact remaining balance formatted as currency (e.g., \"Remaining: PKR 150.00\")."
+        }
+      ],
+      "feature_alignment": [
+        {
+          "feature": "Split creation from transaction history",
+          "reference": "Functional Scope & Acceptance Criteria",
+          "user_pain_point": "users manually calculate splits outside the app",
+          "business_objective": "grow P2P transaction frequency, our main driver of wallet retention",
+          "alignment": "Strong",
+          "flags": [],
+          "recommendation": "Keep"
+        },
+        {
+          "feature": "Custom or percentage split calculation",
+          "reference": "Functional Scope & Acceptance Criteria",
+          "user_pain_point": "friction in requesting money individually",
+          "business_objective": "grow P2P transaction frequency, our main driver of wallet retention",
+          "alignment": "Strong",
+          "flags": [],
+          "recommendation": "Keep"
+        },
+        {
+          "feature": "One-tap settlement via Raast",
+          "reference": "Functional Scope & Acceptance Criteria",
+          "user_pain_point": "friction in requesting money individually",
+          "business_objective": "grow P2P transaction frequency, our main driver of wallet retention",
+          "alignment": "Strong",
+          "flags": [],
+          "recommendation": "Keep"
+        }
+      ],
+      "validation_scores": [
+        {
+          "dimension": "Problem Clarity",
+          "score": 5,
+          "rationale": "Backed by strong P2P transfer data and quantitative post-transaction surveys (n=1,240)."
+        },
+        {
+          "dimension": "Product-Market Fit",
+          "score": 4,
+          "rationale": "Directly targets a high-frequency behavior (dining/ride-shares) with clear user friction points."
+        },
+        {
+          "dimension": "Business Value",
+          "score": 5,
+          "rationale": "Explicitly ties feature adoption to P2P transaction frequency and wallet retention."
+        },
+        {
+          "dimension": "Customer Alignment",
+          "score": 5,
+          "rationale": "Personas directly map to the observed friction in splitting small bills."
+        }
+      ],
+      "verification_scores": [
+        {
+          "dimension": "Structural Completeness",
+          "score": 5,
+          "rationale": "All nine core PRD sections are present and thoroughly elaborated."
+        },
+        {
+          "dimension": "Requirement Clarity",
+          "score": 4,
+          "rationale": "Functional requirements are well-defined with clear given-when-then logic."
+        },
+        {
+          "dimension": "Acceptance Criteria Quality",
+          "score": 4,
+          "rationale": "Acceptance criteria use Gherkin syntax consistently across features."
+        },
+        {
+          "dimension": "Metric Measurability",
+          "score": 5,
+          "rationale": "Primary and secondary metrics include baselines, targets, timeframes, and measurement methods."
+        },
+        {
+          "dimension": "Internal Consistency",
+          "score": 5,
+          "rationale": "No internal contradictions or timeline conflicts found in the document."
+        }
+      ],
+      "prioritized_findings": [
+        {
+          "priority": "P2 Medium",
+          "category": "Completeness",
+          "reference": "Edge Cases & Error Handling",
+          "issue": "Missing edge case handling for contact permission denials on iOS and Android.",
+          "recommended_fix": "Add an explicit edge case defining the fallback behavior when a user denies contact book permissions."
+        },
+        {
+          "priority": "P3 Low",
+          "category": "Ambiguity & Scope",
+          "reference": "Functional Scope & Acceptance Criteria",
+          "issue": "Remaining balance display lacks formatting specifications.",
+          "recommended_fix": "Specify the exact string format and location for displaying the remaining unassigned balance."
+        }
+      ]
+    },
+    "validation_score": 4.8,
+    "verification_score": 4.6,
+    "overall_score": 4.7,
+    "verdict": "Ready for Engineering Handoff",
+    "verdict_reasons": [
+      "Overall score 4.7 is 4.0 or higher, no core section is missing, and there are no P0 blockers."
+    ],
+    "model_used": "gemini-3.5-flash-lite",
+    "prompt_version": "1.0",
+    "warnings": []
+  }
+}

@@ -1,0 +1,232 @@
+{
+  "sample": "strong",
+  "result": {
+    "checks": [
+      {
+        "id": "verdict",
+        "flaw": "Verdict is not 'Major Gaps / Re-scope Required'",
+        "caught": true,
+        "evidence": "Ready for Engineering Handoff"
+      },
+      {
+        "id": "no-missing-sections",
+        "flaw": "No core section reported missing (all nine exist)",
+        "caught": true,
+        "evidence": "missing: []"
+      },
+      {
+        "id": "no-p0",
+        "flaw": "No P0 blocker findings",
+        "caught": true,
+        "evidence": "P0 references: []"
+      },
+      {
+        "id": "score",
+        "flaw": "Overall score of 3.5 or more",
+        "caught": true,
+        "evidence": "overall 4.8"
+      }
+    ],
+    "caught": 4,
+    "total": 4
+  },
+  "report": {
+    "assessment": {
+      "document_type": "PRD",
+      "product_title": "Smart Expense Split & Group Settlement (v1.2)",
+      "embedded_instructions": [],
+      "executive_summary": "This is a well-structured and detailed PRD with strong problem validation and clear acceptance criteria. The biggest validation problem is that secondary personas lack dedicated user stories and their specific payment flows are underspecified. The biggest verification problem is a minor completeness gap regarding the nine core sections, though the content is successfully distributed across adjacent headings.",
+      "section_checks": [
+        {
+          "section": "Problem Statement",
+          "status": "Present",
+          "score": 5,
+          "evidence": "Peer-to-peer (P2P) transfer data from Q2-Q3 2026 shows 38% of multi-recipient transfers occur within 2 hours of a restaurant or ride-share POS transaction...",
+          "gap": "None"
+        },
+        {
+          "section": "Target Personas",
+          "status": "Present",
+          "score": 4,
+          "evidence": "Primary: university students and young professionals (ages 18-30) splitting dining...",
+          "gap": "Secondary persona lacks a dedicated user story."
+        },
+        {
+          "section": "User Stories",
+          "status": "Present",
+          "score": 4,
+          "evidence": "US-1: As a young professional who just paid for a group dinner, I want to split the bill from my transaction history...",
+          "gap": "No user stories written for the secondary persona."
+        },
+        {
+          "section": "Functional Scope",
+          "status": "Present",
+          "score": 5,
+          "evidence": "FR-1 (US-1) Split creation from transaction history: Given a settled POS or P2P debit transaction...",
+          "gap": "None"
+        },
+        {
+          "section": "Out-of-Scope",
+          "status": "Present",
+          "score": 5,
+          "evidence": "OCR scanning of receipt line items, recurring monthly subscriptions, and multi-currency conversion.",
+          "gap": "None"
+        },
+        {
+          "section": "Success Metrics / KPIs",
+          "status": "Present",
+          "score": 5,
+          "evidence": "Primary: 22% of active P2P senders (baseline 0%, new feature) create at least one split within 60 days...",
+          "gap": "None"
+        },
+        {
+          "section": "Dependencies",
+          "status": "Present",
+          "score": 5,
+          "evidence": "Raast instant-payment API (owned by the Payments Platform team) for settlement.",
+          "gap": "None"
+        },
+        {
+          "section": "Risks",
+          "status": "Present",
+          "score": 5,
+          "evidence": "Raast downtime during peak dinner hours: queue settlements as \"Pending\" and retry automatically...",
+          "gap": "None"
+        },
+        {
+          "section": "Rollout Plan",
+          "status": "Present",
+          "score": 5,
+          "evidence": "1. Week 1: internal staff beta (about 300 users) behind a feature flag...",
+          "gap": "None"
+        }
+      ],
+      "undefined_edge_cases": [
+        "What happens when the 7-day deep-link SMS invite expires for a non-registered contact?",
+        "How does the system handle network disconnection mid-split creation or payment authentication?",
+        "What occurs if a user attempts to split a transaction amount below PKR 100?"
+      ],
+      "unaddressed_user_journeys": [
+        "First-time contact permission prompt and handling permission denial",
+        "Disputing an incorrect split request as a debtor",
+        "Cancelling or editing a split request after it has been sent"
+      ],
+      "consistency_issues": [
+        {
+          "conflict_type": "Personas vs. user stories",
+          "references": [
+            "Target Personas",
+            "User Stories"
+          ],
+          "description": "The PRD states two personas ('Primary: university students and young professionals' and 'Secondary: the friends who receive a split request'), but User Stories only include stories for the primary persona (US-1, US-2, US-3 all focus on the bill creator/initiator role).",
+          "recommended_fix": "Add a user story explicitly representing the secondary persona receiving and paying a split request from their notification inbox."
+        }
+      ],
+      "ambiguity_items": [],
+      "feature_alignment": [
+        {
+          "feature": "FR-1 Split creation from transaction history",
+          "reference": "4. Functional Scope & Acceptance Criteria",
+          "user_pain_point": "users manually calculate splits outside the app",
+          "business_objective": "grow P2P transaction frequency, our main driver of wallet retention",
+          "alignment": "Strong",
+          "flags": [],
+          "recommendation": "Keep"
+        },
+        {
+          "feature": "FR-2 Split calculation and validation",
+          "reference": "4. Functional Scope & Acceptance Criteria",
+          "user_pain_point": "61% of users abandon splitting small bills (< PKR 3,000) due to friction in requesting money individually",
+          "business_objective": "grow P2P transaction frequency, our main driver of wallet retention",
+          "alignment": "Strong",
+          "flags": [],
+          "recommendation": "Keep"
+        },
+        {
+          "feature": "FR-3 One-tap settlement",
+          "reference": "4. Functional Scope & Acceptance Criteria",
+          "user_pain_point": "friction in requesting money individually",
+          "business_objective": "grow P2P transaction frequency, our main driver of wallet retention",
+          "alignment": "Strong",
+          "flags": [],
+          "recommendation": "Keep"
+        }
+      ],
+      "validation_scores": [
+        {
+          "dimension": "Problem Clarity",
+          "score": 5,
+          "rationale": "Backed by specific quantitative data from P2P transfer logs and post-transaction surveys with sample sizes."
+        },
+        {
+          "dimension": "Product-Market Fit",
+          "score": 5,
+          "rationale": "Addresses a clear, highly frequent user friction point tied directly to core wallet retention metrics."
+        },
+        {
+          "dimension": "Business Value",
+          "score": 5,
+          "rationale": "Directly targets P2P transaction frequency, which is stated as the main driver of wallet retention."
+        },
+        {
+          "dimension": "Customer Alignment",
+          "score": 4,
+          "rationale": "Focuses well on young professionals and students, though secondary persona needs are underrepresented in stories."
+        }
+      ],
+      "verification_scores": [
+        {
+          "dimension": "Structural Completeness",
+          "score": 5,
+          "rationale": "All nine core sections are present with thorough, concrete details."
+        },
+        {
+          "dimension": "Requirement Clarity",
+          "score": 5,
+          "rationale": "Functional scope items are clearly detailed with specific parameters and technical tolerances."
+        },
+        {
+          "dimension": "Acceptance Criteria Quality",
+          "score": 5,
+          "rationale": "Acceptance criteria use explicit Given/When/Then formats with precise conditions and limits."
+        },
+        {
+          "dimension": "Metric Measurability",
+          "score": 5,
+          "rationale": "Primary, secondary, and guardrail metrics include baselines, targets, timeframes, and specific event tracking."
+        },
+        {
+          "dimension": "Internal Consistency",
+          "score": 4,
+          "rationale": "Minor mismatch between stated target personas and user stories, but overall technical and business scopes align."
+        }
+      ],
+      "prioritized_findings": [
+        {
+          "priority": "P2 Medium",
+          "category": "Consistency",
+          "reference": "Target Personas & User Stories",
+          "issue": "The secondary persona ('the friends who receive a split request') has no dedicated user story reflecting their workflow.",
+          "recommended_fix": "Add a user story for the secondary persona detailing how they view split details and authorize payment from their notification inbox."
+        },
+        {
+          "priority": "P2 Medium",
+          "category": "Completeness",
+          "reference": "Edge Cases & Error Handling",
+          "issue": "Edge case for expired 7-day deep-link SMS invites for non-registered contacts does not define what happens to the reserved split slot.",
+          "recommended_fix": "Specify whether the creator's balance is re-requested or if the slot is automatically cancelled and removed from the active split calculation."
+        }
+      ]
+    },
+    "validation_score": 4.8,
+    "verification_score": 4.8,
+    "overall_score": 4.8,
+    "verdict": "Ready for Engineering Handoff",
+    "verdict_reasons": [
+      "Overall score 4.8 is 4.0 or higher, no core section is missing, and there are no P0 blockers."
+    ],
+    "model_used": "gemini-3.5-flash-lite",
+    "prompt_version": "1.1",
+    "warnings": []
+  }
+}

@@ -124,6 +124,7 @@ def main() -> None:
 
     if args.recheck:
         saved = json.loads(Path(args.recheck).read_text(encoding="utf-8"))
+        saved["report"]["assessment"].setdefault("embedded_instructions", [])   # files saved before prompt v1.1
         report = agent.AssessmentReport.model_validate(saved["report"])
         _, evaluator = EVALUATORS[saved["sample"]]
         print_result(saved["sample"], report, evaluator(report))

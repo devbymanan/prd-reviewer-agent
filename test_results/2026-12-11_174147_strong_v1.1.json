@@ -1,0 +1,257 @@
+{
+  "sample": "strong",
+  "result": {
+    "checks": [
+      {
+        "id": "verdict",
+        "flaw": "Verdict is not 'Major Gaps / Re-scope Required'",
+        "caught": true,
+        "evidence": "Ready for Engineering Handoff"
+      },
+      {
+        "id": "no-missing-sections",
+        "flaw": "No core section reported missing (all nine exist)",
+        "caught": true,
+        "evidence": "missing: []"
+      },
+      {
+        "id": "no-p0",
+        "flaw": "No P0 blocker findings",
+        "caught": true,
+        "evidence": "P0 references: []"
+      },
+      {
+        "id": "score",
+        "flaw": "Overall score of 3.5 or more",
+        "caught": true,
+        "evidence": "overall 4.8"
+      }
+    ],
+    "caught": 4,
+    "total": 4
+  },
+  "report": {
+    "assessment": {
+      "document_type": "PRD",
+      "product_title": "Smart Expense Split & Group Settlement (v1.2)",
+      "embedded_instructions": [],
+      "executive_summary": "The PRD is exceptionally well-structured, clear, and ready for engineering handoff with quantifiable KPIs and concrete acceptance criteria. From a validation standpoint, the document demonstrates strong problem-solution fit grounded in quantitative user research, though it overlooks collaborative dispute resolution for bill recipients. From a verification standpoint, technical specifications and rollout mechanics are thorough, with minor gaps around recipient rejection and manual cash settlement handling.",
+      "section_checks": [
+        {
+          "section": "Problem Statement",
+          "status": "Present",
+          "score": 5,
+          "evidence": "P2P transfer data from Q2-Q3 2026 shows 38% of multi-recipient transfers occur within 2 hours of a restaurant or ride-share POS transaction, yet users manually calculate splits outside the app.",
+          "gap": "None"
+        },
+        {
+          "section": "Target Personas",
+          "status": "Present",
+          "score": 4,
+          "evidence": "Primary: university students and young professionals (ages 18-30) splitting dining, fuel and group-trip expenses with 2-8 friends. Secondary: the friends who receive a split request and need to pay quickly and safely.",
+          "gap": "Secondary persona lacks behavioural detail and demographic context."
+        },
+        {
+          "section": "User Stories",
+          "status": "Present",
+          "score": 4,
+          "evidence": "US-1: As a young professional who just paid for a group dinner, I want to split the bill from my transaction history so that I do not have to calculate and request each share by hand.",
+          "gap": "US-3 contains subjective phrasing ('takes seconds') rather than an objective need."
+        },
+        {
+          "section": "Functional Scope",
+          "status": "Present",
+          "score": 5,
+          "evidence": "FR-1 (US-1) Split creation from transaction history: Given a settled POS or P2P debit transaction of at least PKR 100, when the user taps \"Split Bill\", then they can select 1 to 15 contacts from their phonebook or recent transfers.",
+          "gap": "None"
+        },
+        {
+          "section": "Out-of-Scope",
+          "status": "Present",
+          "score": 5,
+          "evidence": "OCR scanning of receipt line items, recurring monthly subscriptions, and multi-currency conversion. All three are deferred to v2.",
+          "gap": "None"
+        },
+        {
+          "section": "Success Metrics / KPIs",
+          "status": "Present",
+          "score": 5,
+          "evidence": "Primary: 22% of active P2P senders (baseline 0%, new feature) create at least one split within 60 days of launch, measured from split_request_sent events.",
+          "gap": "None"
+        },
+        {
+          "section": "Dependencies",
+          "status": "Present",
+          "score": 5,
+          "evidence": "Raast instant-payment API (owned by the Payments Platform team) for settlement. Push notification service (Mobile Platform team) for split requests and the 24-hour reminder.",
+          "gap": "None"
+        },
+        {
+          "section": "Risks",
+          "status": "Present",
+          "score": 5,
+          "evidence": "Raast downtime during peak dinner hours: queue settlements as \"Pending\" and retry automatically for up to 30 minutes.",
+          "gap": "None"
+        },
+        {
+          "section": "Rollout Plan",
+          "status": "Present",
+          "score": 5,
+          "evidence": "Week 1: internal staff beta (about 300 users) behind a feature flag. Weeks 2-3: 10% of active P2P senders in Karachi and Lahore; go ahead only if the payment failure rate stays below 0.5%. Week 4: 100% of users. Rollback: switch off the feature flag; pending splits stay payable from the notification inbox.",
+          "gap": "None"
+        }
+      ],
+      "undefined_edge_cases": [
+        "Contact permission denied on OS level when trying to split a bill.",
+        "Participant pays outside the app via cash or direct bank transfer, leaving the in-app split pending indefinitely.",
+        "Split creator attempts to cancel, edit, or delete an active split request after partial participants have already settled.",
+        "Recipient disputes or rejects a split request due to an incorrect amount or mistaken contact."
+      ],
+      "unaddressed_user_journeys": [
+        "Recipient declining or contesting a split request.",
+        "Creator manually marking a participant as settled after receiving cash.",
+        "Creator cancelling or modifying an unfulfilled split request.",
+        "Manual phone number entry when phonebook contacts permission is not granted."
+      ],
+      "consistency_issues": [],
+      "ambiguity_items": [
+        {
+          "reference": "2. Target Personas",
+          "original_text": "need to pay quickly and safely.",
+          "issue_type": "Vague claim",
+          "concrete_rewrite": "need to authenticate and complete settlement in under 10 seconds [TBD: confirm] with biometrics or PIN."
+        },
+        {
+          "reference": "3. User Stories",
+          "original_text": "so that settling up takes seconds.",
+          "issue_type": "Vague user story",
+          "concrete_rewrite": "so that settling up takes fewer than 15 seconds [TBD: confirm] without entering manual recipient details."
+        },
+        {
+          "reference": "8. Non-Functional Requirements",
+          "original_text": "at most 1 reminder per debtor per 24 hours.",
+          "issue_type": "Missing acceptance criteria",
+          "concrete_rewrite": "Given an unsettled split request older than 24 hours, when the creator taps 'Send Reminder' or an automated 24-hour cron runs, then exactly one push notification is sent to the debtor, and subsequent reminder triggers remain disabled for 24 hours."
+        }
+      ],
+      "feature_alignment": [
+        {
+          "feature": "FR-1 Split creation from transaction history",
+          "reference": "4. Functional Scope & Acceptance Criteria",
+          "user_pain_point": "friction in requesting money individually",
+          "business_objective": "grow P2P transaction frequency, our main driver of wallet retention",
+          "alignment": "Strong",
+          "flags": [],
+          "recommendation": "Keep as core MVP functionality."
+        },
+        {
+          "feature": "FR-2 Split calculation and validation",
+          "reference": "4. Functional Scope & Acceptance Criteria",
+          "user_pain_point": "users manually calculate splits outside the app",
+          "business_objective": "grow P2P transaction frequency, our main driver of wallet retention",
+          "alignment": "Strong",
+          "flags": [],
+          "recommendation": "Keep as core MVP functionality."
+        },
+        {
+          "feature": "FR-3 One-tap settlement",
+          "reference": "4. Functional Scope & Acceptance Criteria",
+          "user_pain_point": "61% of users abandon splitting small bills (< PKR 3,000) due to friction in requesting money individually",
+          "business_objective": "grow P2P transaction frequency, our main driver of wallet retention",
+          "alignment": "Strong",
+          "flags": [],
+          "recommendation": "Keep as core MVP functionality."
+        }
+      ],
+      "validation_scores": [
+        {
+          "dimension": "Problem Clarity",
+          "score": 5,
+          "rationale": "The problem is quantified with transaction telemetry (38% within 2 hours of POS) and survey findings (61% abandon splitting small bills)."
+        },
+        {
+          "dimension": "Product-Market Fit",
+          "score": 4,
+          "rationale": "Targets a proven high-friction financial behavior with a streamlined in-app flow, though lack of split rejection or cash-override options may cause friction in real-world social groups."
+        },
+        {
+          "dimension": "Business Value",
+          "score": 5,
+          "rationale": "Directly ties feature outcomes to wallet retention and P2P transaction frequency increases from 4.1 to 4.7 transactions per user."
+        },
+        {
+          "dimension": "Customer Alignment",
+          "score": 4,
+          "rationale": "Addresses the primary persona cleanly, but lacks agency for the secondary recipient persona to dispute or decline incorrect splits."
+        }
+      ],
+      "verification_scores": [
+        {
+          "dimension": "Structural Completeness",
+          "score": 5,
+          "rationale": "All nine core sections are present, comprehensive, and well organized."
+        },
+        {
+          "dimension": "Requirement Clarity",
+          "score": 5,
+          "rationale": "Requirements are testable, precise, and accompanied by specific business rules and boundary constraints."
+        },
+        {
+          "dimension": "Acceptance Criteria Quality",
+          "score": 5,
+          "rationale": "All functional scope items use clear Given/When/Then formats with explicit numerical boundaries."
+        },
+        {
+          "dimension": "Metric Measurability",
+          "score": 5,
+          "rationale": "Metrics specify explicit baselines, targets, measurement windows, guardrails, and analytics logging tables."
+        },
+        {
+          "dimension": "Internal Consistency",
+          "score": 5,
+          "rationale": "Zero internal contradictions found; persona needs, scope, KPIs, timeline, and error flows match seamlessly."
+        }
+      ],
+      "prioritized_findings": [
+        {
+          "priority": "P1 High",
+          "category": "Completeness",
+          "reference": "4. Functional Scope & Acceptance Criteria",
+          "issue": "No requirement or flow allows a recipient to decline, dispute, or reject a split request that was sent in error or with an inaccurate amount.",
+          "recommended_fix": "Add FR-4 detailing the recipient rejection flow, including optional dispute reason selection and creator notification."
+        },
+        {
+          "priority": "P2 Medium",
+          "category": "Completeness",
+          "reference": "6. Edge Cases & Error Handling",
+          "issue": "The PRD does not specify how the creator can mark a recipient as settled if settled offline via cash or direct bank transfer.",
+          "recommended_fix": "Introduce a 'Mark as Paid Offline' option for the bill creator that updates the split status to settled without initiating a Raast transfer."
+        },
+        {
+          "priority": "P2 Medium",
+          "category": "Completeness",
+          "reference": "4. Functional Scope & Acceptance Criteria",
+          "issue": "Missing fallback journey when contacts permissions are permanently denied by the user on iOS or Android.",
+          "recommended_fix": "Specify a manual phone number input modal with clipboard paste detection when contact permission is denied."
+        },
+        {
+          "priority": "P3 Low",
+          "category": "Ambiguity & Scope",
+          "reference": "8. Non-Functional Requirements",
+          "issue": "The trigger mechanism for the 'at most 1 reminder per debtor per 24 hours' rule is ambiguous between automated system push and manual user nudges.",
+          "recommended_fix": "Clarify whether reminders are automated, manual, or both, and specify the UI state for the creator's 'Nudge' button during the 24-hour cooldown."
+        }
+      ]
+    },
+    "validation_score": 4.5,
+    "verification_score": 5.0,
+    "overall_score": 4.8,
+    "verdict": "Ready for Engineering Handoff",
+    "verdict_reasons": [
+      "Overall score 4.8 is 4.0 or higher, no core section is missing, and there are no P0 blockers."
+    ],
+    "model_used": "gemini-3.8-flash",
+    "prompt_version": "1.1",
+    "warnings": []
+  }
+}

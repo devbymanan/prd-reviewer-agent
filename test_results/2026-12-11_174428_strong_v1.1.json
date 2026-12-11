@@ -1,0 +1,353 @@
+{
+  "sample": "strong",
+  "result": {
+    "checks": [
+      {
+        "id": "verdict",
+        "flaw": "Verdict is not 'Major Gaps / Re-scope Required'",
+        "caught": true,
+        "evidence": "Ready for Engineering Handoff"
+      },
+      {
+        "id": "no-missing-sections",
+        "flaw": "No core section reported missing (all nine exist)",
+        "caught": true,
+        "evidence": "missing: []"
+      },
+      {
+        "id": "no-p0",
+        "flaw": "No P0 blocker findings",
+        "caught": true,
+        "evidence": "P0 references: []"
+      },
+      {
+        "id": "score",
+        "flaw": "Overall score of 3.5 or more",
+        "caught": true,
+        "evidence": "overall 4.2"
+      }
+    ],
+    "caught": 4,
+    "total": 4
+  },
+  "report": {
+    "assessment": {
+      "document_type": "PRD",
+      "product_title": "Smart Expense Split & Group Settlement (v1.2)",
+      "embedded_instructions": [],
+      "executive_summary": "This is a well-structured, data-driven PRD that clearly connects an empirical user problem to measurable business outcomes and includes strong non-goals and rollout gates. Its main validation gap is leaving several implied secondary journeys\u2014such as recipient disputes/declines, split cancellation, and non-registered invitee onboarding\u2014unaddressed. Its main verification gap is hiding functional capabilities like reminders, group views, muting, and SMS invites inside non-functional, edge-case, and risk sections without Given/When/Then acceptance criteria, alongside minor inconsistencies like 2-8 friends versus 1-15 contacts.",
+      "section_checks": [
+        {
+          "section": "Problem Statement",
+          "status": "Present",
+          "score": 5,
+          "evidence": "Peer-to-peer (P2P) transfer data from Q2-Q3 2026 shows 38% of multi-recipient transfers occur within 2 hours of a restaurant or ride-share POS transaction, yet users manually calculate splits outside the app.",
+          "gap": "None"
+        },
+        {
+          "section": "Target Personas",
+          "status": "Present",
+          "score": 4,
+          "evidence": "Primary: university students and young professionals (ages 18-30) splitting dining, fuel and group-trip expenses with 2-8 friends.",
+          "gap": "Could detail non-registered friend behaviors or edge-case frequency, and the 2-8 friend group size conflicts with the 1-15 contact limit in FR-1."
+        },
+        {
+          "section": "User Stories",
+          "status": "Present",
+          "score": 4,
+          "evidence": "US-1: As a young professional who just paid for a group dinner, I want to split the bill from my transaction history so that I do not have to calculate and request each share by hand.",
+          "gap": "Covers the three core happy-path flows, but lacks stories for tracking split status, triggering or muting reminders, onboarding via SMS invite, and cancelling or declining a split."
+        },
+        {
+          "section": "Functional Scope",
+          "status": "Present",
+          "score": 4,
+          "evidence": "FR-1 (US-1) Split creation from transaction history: Given a settled POS or P2P debit transaction of at least PKR 100, when the user taps \"Split Bill\", then they can select 1 to 15 contacts from their phonebook or recent transfers.",
+          "gap": "Equal-split calculation, group tracking views, 24-hour reminders, muting a group, SMS invite onboarding, and split edit/cancel/decline behaviors lack functional requirements and acceptance criteria."
+        },
+        {
+          "section": "Out-of-Scope",
+          "status": "Present",
+          "score": 5,
+          "evidence": "OCR scanning of receipt line items, recurring monthly subscriptions, and multi-currency conversion. All three are deferred to v2.",
+          "gap": "None"
+        },
+        {
+          "section": "Success Metrics / KPIs",
+          "status": "Present",
+          "score": 5,
+          "evidence": "Primary: 22% of active P2P senders (baseline 0%, new feature) create at least one split within 60 days of launch, measured from `split_request_sent` events.",
+          "gap": "None"
+        },
+        {
+          "section": "Dependencies",
+          "status": "Present",
+          "score": 4,
+          "evidence": "Raast instant-payment API (owned by the Payments Platform team) for settlement.",
+          "gap": "Omits the SMS gateway/deep-link provider needed for non-registered contact invites in Section 6, and lacks target readiness dates or SLAs for external team dependencies."
+        },
+        {
+          "section": "Risks",
+          "status": "Present",
+          "score": 4,
+          "evidence": "Raast downtime during peak dinner hours: queue settlements as \"Pending\" and retry automatically for up to 30 minutes.",
+          "gap": "Does not address SMS invite abuse/phishing risks or fallback UX if a user denies iOS/Android contacts permission."
+        },
+        {
+          "section": "Rollout Plan",
+          "status": "Present",
+          "score": 5,
+          "evidence": "Weeks 2-3: 10% of active P2P senders in Karachi and Lahore; go ahead only if the payment failure rate stays below 0.5%.",
+          "gap": "None"
+        }
+      ],
+      "undefined_edge_cases": [
+        "Contacts permission denied on iOS or Android: Section 9 lists contacts permission as a dependency and FR-1 references selecting from \"phonebook or recent transfers\", but there is no defined fallback UX or empty state when permission is denied and recent transfers are empty.",
+        "Equal split behavior and rounding assignment UI: FR-2 only specifies custom or percentage splits while Section 6 mentions an \"odd split\" remainder assigned to the creator, leaving equal split selection and display undefined.",
+        "Split request expiry state for registered vs. non-registered users: Section 6 states non-registered contact slots expire after 7 days, but does not define whether the remaining group split closes, notifies the creator, or if registered users' pending requests ever expire.",
+        "Post-30-minute Raast retry failure: Section 10 states queued settlements retry automatically for up to 30 minutes, but does not specify retry intervals or the final user-facing state and notification after 30 minutes.",
+        "Group size boundary errors: FR-1 caps selection at 1 to 15 contacts, but does not specify what happens if a user attempts to select 0 contacts or a 16th contact, or if a split exceeds the user's wallet/Raast transaction limit.",
+        "Offline or client-side network drop during split creation or confirmation (beyond Raast settlement timeout) and duplicate split attempts on the same POS transaction."
+      ],
+      "unaddressed_user_journeys": [
+        "Creator cancelling or editing a sent split request (e.g., wrong contact or wrong amount entered before friends pay).",
+        "Recipient declining or disputing an incorrect split request.",
+        "Non-registered contact onboarding via the deep-link SMS invite, creating/verifying an account, and returning to complete the held split within 7 days.",
+        "Creator viewing the group settlement tracker (implied by \"group views\" in Section 8) and sending a reminder, as well as a debtor activating the \"mute this group\" option (Section 10).",
+        "Splitting an expense not backed by a digital POS/P2P transaction (such as a cash bill), which is neither supported by FR-1 nor listed in Section 5 Out-of-Scope."
+      ],
+      "consistency_issues": [
+        {
+          "conflict_type": "Other contradiction",
+          "references": [
+            "2. Target Personas",
+            "4. Functional Scope & Acceptance Criteria"
+          ],
+          "description": "Section 2 states the primary persona splits expenses \"with 2-8 friends\", whereas FR-1 in Section 4 allows users to \"select 1 to 15 contacts\".",
+          "recommended_fix": "Align the group size expectations by either updating Section 2 to note occasional larger groups up to 15 contacts or capping FR-1 at 8 contacts if 15 is unnecessary for v1."
+        },
+        {
+          "conflict_type": "Other contradiction",
+          "references": [
+            "4. Functional Scope & Acceptance Criteria",
+            "6. Edge Cases & Error Handling",
+            "8. Non-Functional Requirements",
+            "10. Risks & Mitigations"
+          ],
+          "description": "Sections 6, 8, and 10 introduce user-facing features not defined in Section 4 Functional Scope: \"deep-link SMS invite\" (Section 6), \"group views\" and \"1 reminder per debtor per 24 hours\" (Section 8), and \"a 'mute this group' option\" (Section 10).",
+          "recommended_fix": "Promote SMS invites, group status views, reminders, and group muting into Section 4 with explicit functional requirements and Given/When/Then acceptance criteria."
+        },
+        {
+          "conflict_type": "Other contradiction",
+          "references": [
+            "6. Edge Cases & Error Handling",
+            "9. Dependencies"
+          ],
+          "description": "Section 6 requires sending \"a deep-link SMS invite\" to non-registered contacts, but Section 9 Dependencies only lists \"Raast instant-payment API\", \"Push notification service\", and \"Contacts permission on iOS and Android\", omitting any SMS gateway or deep-link infrastructure dependency.",
+          "recommended_fix": "Add the SMS gateway and deferred deep-linking service (with owning team and SLA) to Section 9 Dependencies."
+        }
+      ],
+      "ambiguity_items": [
+        {
+          "reference": "3. User Stories",
+          "original_text": "US-3: As a friend who receives a split request, I want to pay it in one tap so that settling up takes seconds.",
+          "issue_type": "Vague user story",
+          "concrete_rewrite": "US-3: As a friend who receives a split request, I want to pay my share in one tap plus biometric/PIN confirmation within 10 seconds [TBD: confirm] so that settling up requires minimal effort."
+        },
+        {
+          "reference": "4. Functional Scope & Acceptance Criteria",
+          "original_text": "then the funds move immediately to the creator's wallet and the split item shows \"Settled\" in real time.",
+          "issue_type": "Vague claim",
+          "concrete_rewrite": "then the Raast settlement request is initiated within 300 ms [TBD: confirm], funds settle in the creator's wallet within 5 seconds [TBD: confirm] under normal Raast availability, and the split item updates to \"Settled\" within 2 seconds [TBD: confirm] of settlement confirmation."
+        },
+        {
+          "reference": "4. Functional Scope & Acceptance Criteria",
+          "original_text": "FR-2 (US-2) Split calculation and validation: Given a custom or percentage split, when the participant shares do not add up to 100% of the bill (within a PKR 1 rounding tolerance), then the \"Send Requests\" button stays disabled and shows the exact remaining balance.",
+          "issue_type": "Missing acceptance criteria",
+          "concrete_rewrite": "Add equal-split acceptance criteria: Given a user selects \"Equal Split\" for N participants (including the creator), when the screen loads, then each participant is assigned floor(total / (N)) [TBD: confirm] and any PKR remainder is added to the creator's share so the total equals 100% of the bill."
+        },
+        {
+          "reference": "6. Edge Cases & Error Handling",
+          "original_text": "Non-registered contacts: if an invited number has no account, send a deep-link SMS invite and hold the split slot for 7 days before it expires.",
+          "issue_type": "Missing acceptance criteria",
+          "concrete_rewrite": "Given an invited phone number has no registered wallet, when the creator taps \"Send Requests\", then the system dispatches a deep-link SMS within 10 seconds [TBD: confirm] and sets the slot status to \"Invited (Expires in 7 days)\"; if the invitee does not complete registration and payment within 168 hours, then the slot transitions to \"Expired\" and the creator receives a push notification."
+        },
+        {
+          "reference": "8. Non-Functional Requirements",
+          "original_text": "at most 1 reminder per debtor per 24 hours.",
+          "issue_type": "Missing acceptance criteria",
+          "concrete_rewrite": "Given a split share is \"Pending\" and no reminder was sent to that debtor in the past 24 hours, when the creator taps \"Send Reminder\" (or after 24 hours if automatic [TBD: confirm]), then a single push reminder is sent; if tapped again within 24 hours, the button stays disabled with a \"Reminder sent recently\" tooltip."
+        },
+        {
+          "reference": "10. Risks & Mitigations",
+          "original_text": "queue settlements as \"Pending\" and retry automatically for up to 30 minutes.",
+          "issue_type": "Missing acceptance criteria",
+          "concrete_rewrite": "Given Raast times out (> 10 s) or returns a 5xx error, when settlement is attempted, then the split status shows \"Pending\" and the backend retries with exponential backoff (at 1 min, 5 min, 15 min, and 30 min [TBD: confirm]); if still unsettled after 30 minutes, the status becomes \"Failed\" and both parties receive a retry notification."
+        },
+        {
+          "reference": "10. Risks & Mitigations",
+          "original_text": "and a \"mute this group\" option.",
+          "issue_type": "Missing acceptance criteria",
+          "concrete_rewrite": "Given a recipient views a split request or group view, when they toggle \"Mute this group\", then all subsequent reminder push notifications for that split group are suppressed for that user while keeping the pending item visible in their notification inbox."
+        }
+      ],
+      "feature_alignment": [
+        {
+          "feature": "FR-1 (US-1) Split creation from transaction history",
+          "reference": "4. Functional Scope & Acceptance Criteria",
+          "user_pain_point": "38% of multi-recipient transfers occur within 2 hours of a restaurant or ride-share POS transaction, yet users manually calculate splits outside the app.",
+          "business_objective": "grow P2P transaction frequency, our main driver of wallet retention.",
+          "alignment": "Strong",
+          "flags": [],
+          "recommendation": "Keep. Directly solves the manual calculation and entry pain point from existing POS/P2P debits."
+        },
+        {
+          "feature": "FR-2 (US-2) Split calculation and validation",
+          "reference": "4. Functional Scope & Acceptance Criteria",
+          "user_pain_point": "61% of users abandon splitting small bills (< PKR 3,000) due to friction in requesting money individually.",
+          "business_objective": "grow P2P transaction frequency, our main driver of wallet retention.",
+          "alignment": "Strong",
+          "flags": [],
+          "recommendation": "Keep. Add explicit Given/When/Then acceptance criteria for equal splits alongside custom and percentage splits."
+        },
+        {
+          "feature": "FR-3 (US-3) One-tap settlement",
+          "reference": "4. Functional Scope & Acceptance Criteria",
+          "user_pain_point": "the friends who receive a split request and need to pay quickly and safely.",
+          "business_objective": "grow P2P transaction frequency, our main driver of wallet retention.",
+          "alignment": "Strong",
+          "flags": [],
+          "recommendation": "Keep. Quantify \"immediately\" and \"in real time\" with concrete latency SLAs aligned to Raast's 10-second timeout."
+        },
+        {
+          "feature": "Non-registered contacts deep-link SMS invite",
+          "reference": "6. Edge Cases & Error Handling",
+          "user_pain_point": "61% of users abandon splitting small bills (< PKR 3,000) due to friction in requesting money individually.",
+          "business_objective": "grow P2P transaction frequency, our main driver of wallet retention.",
+          "alignment": "Strong",
+          "flags": [],
+          "recommendation": "Keep, but move into Functional Scope with full onboarding/expiry acceptance criteria and add the SMS gateway to Dependencies."
+        },
+        {
+          "feature": "24-hour debtor reminder and \"mute this group\" option",
+          "reference": "8. Non-Functional Requirements",
+          "user_pain_point": "61% of users abandon splitting small bills (< PKR 3,000) due to friction in requesting money individually.",
+          "business_objective": "grow P2P transaction frequency, our main driver of wallet retention.",
+          "alignment": "Strong",
+          "flags": [],
+          "recommendation": "Keep, and define explicit user stories and acceptance criteria for triggering reminders and muting group notifications."
+        }
+      ],
+      "validation_scores": [
+        {
+          "dimension": "Problem Clarity",
+          "score": 5,
+          "rationale": "Section 1 backs the problem with transaction telemetry (38% multi-recipient transfers within 2 hours of POS) and survey evidence (n=1,240, 61% abandonment on bills < PKR 3,000) tied to a clear business objective."
+        },
+        {
+          "dimension": "Product-Market Fit",
+          "score": 4,
+          "rationale": "The solution directly targets dining, fuel, and trip splitting for ages 18-30 with disciplined v1 non-goals, though demand for cash/non-POS splits is left unaddressed."
+        },
+        {
+          "dimension": "Business Value",
+          "score": 5,
+          "rationale": "All core features directly support growing P2P transaction frequency and wallet retention, anchored by a +15% secondary KPI target from 4.1 to 4.7 monthly transactions per active user."
+        },
+        {
+          "dimension": "Customer Alignment",
+          "score": 4,
+          "rationale": "Both sender and recipient needs, privacy (IBAN masking), and anti-spam controls are addressed, but recipient decline/dispute and non-registered invitee journeys are missing."
+        }
+      ],
+      "verification_scores": [
+        {
+          "dimension": "Structural Completeness",
+          "score": 4,
+          "rationale": "All nine core PRD sections are present with substantive detail, though several functional capabilities and the SMS dependency are scattered outside Functional Scope and Dependencies."
+        },
+        {
+          "dimension": "Requirement Clarity",
+          "score": 4,
+          "rationale": "Key thresholds like PKR 100 minimum, PKR 1 rounding tolerance, 10s Raast timeout, and 300 ms API p95 latency are crisp, with minor gaps around \"immediately\", \"in real time\", and \"group views\"."
+        },
+        {
+          "dimension": "Acceptance Criteria Quality",
+          "score": 3,
+          "rationale": "FR-1, FR-2, and FR-3 provide clear Given/When/Then criteria for the happy path, but equal split, reminders, muting, SMS invite expiry, and cancel/decline flows have no acceptance criteria."
+        },
+        {
+          "dimension": "Metric Measurability",
+          "score": 5,
+          "rationale": "Primary, secondary, and guardrail KPIs each include exact baselines, targets, timeframes, and instrumentation methods with zero vanity metrics."
+        },
+        {
+          "dimension": "Internal Consistency",
+          "score": 3,
+          "rationale": "Goals, KPIs, and non-goals align cleanly, but the PRD contradicts itself on group size (2-8 friends vs. 1-15 contacts), places features only in Sections 6/8/10, and omits the SMS dependency from Section 9."
+        }
+      ],
+      "prioritized_findings": [
+        {
+          "priority": "P1 High",
+          "category": "Completeness",
+          "reference": "4. Functional Scope & Acceptance Criteria",
+          "issue": "Core implied features\u2014equal split mode, group status views, 24-hour reminders, \"mute this group\", and non-registered SMS invite onboarding/expiry\u2014are mentioned in Sections 6, 8, and 10 without functional requirements or acceptance criteria.",
+          "recommended_fix": "Add dedicated FRs with Given/When/Then acceptance criteria for equal split calculation, group tracking views, manual/auto reminders, muting, and SMS invite expiry."
+        },
+        {
+          "priority": "P1 High",
+          "category": "Completeness",
+          "reference": "3. User Stories",
+          "issue": "No user story or requirement defines how a creator cancels/edits an erroneous split or how a recipient declines/disputes an incorrect split request.",
+          "recommended_fix": "Add user stories and acceptance criteria for voiding an unsettled split (or cancelling individual pending shares) and for a recipient declining a request with an optional reason."
+        },
+        {
+          "priority": "P2 Medium",
+          "category": "Consistency",
+          "reference": "2. Target Personas",
+          "issue": "Section 2 defines the target use case as splitting with \"2-8 friends\", while FR-1 in Section 4 allows selecting \"1 to 15 contacts\".",
+          "recommended_fix": "Reconcile the group size limit across Section 2 and FR-1, and define the error state if a user tries to select 0 or >15 contacts."
+        },
+        {
+          "priority": "P2 Medium",
+          "category": "Consistency",
+          "reference": "9. Dependencies",
+          "issue": "Section 6 relies on sending a \"deep-link SMS invite\" to non-registered contacts, but Section 9 omits the SMS gateway and deferred deep-link provider from Dependencies.",
+          "recommended_fix": "Add the SMS gateway and deep-linking service to Section 9 with owning team, SLA, and abuse/rate-limit mitigations in Section 10."
+        },
+        {
+          "priority": "P2 Medium",
+          "category": "Ambiguity & Scope",
+          "reference": "4. Functional Scope & Acceptance Criteria",
+          "issue": "FR-3 specifies funds move \"immediately\" and the UI updates \"in real time\", which is unquantified and conflicts with the > 10 s Raast timeout handling in Section 6.",
+          "recommended_fix": "Replace \"immediately\" and \"in real time\" with concrete latency targets (e.g., < 5 s settlement under normal Raast SLA, < 2 s UI push update) and reference the Pending state fallback."
+        },
+        {
+          "priority": "P2 Medium",
+          "category": "Completeness",
+          "reference": "6. Edge Cases & Error Handling",
+          "issue": "Contacts permission denial fallback, duplicate split prevention on the same POS transaction, and post-30-minute Raast retry failure states are undefined.",
+          "recommended_fix": "Define UX and system behavior when iOS/Android contacts permission is denied, when a user taps Split Bill on an already-split transaction, and after the 30-minute retry window expires."
+        },
+        {
+          "priority": "P3 Low",
+          "category": "Completeness",
+          "reference": "5. Out-of-Scope (Non-Goals for v1)",
+          "issue": "FR-1 restricts split creation to settled POS or P2P debit transactions >= PKR 100, leaving manual/cash bill splitting unmentioned in either Functional Scope or Out-of-Scope.",
+          "recommended_fix": "Explicitly add \"manual entry for cash or non-app expenses\" to Section 5 Out-of-Scope (Non-Goals for v1) to prevent scope ambiguity."
+        }
+      ]
+    },
+    "validation_score": 4.5,
+    "verification_score": 3.8,
+    "overall_score": 4.2,
+    "verdict": "Ready for Engineering Handoff",
+    "verdict_reasons": [
+      "Overall score 4.2 is 4.0 or higher, no core section is missing, and there are no P0 blockers."
+    ],
+    "model_used": "gemini-4-hydrogen",
+    "prompt_version": "1.1",
+    "warnings": []
+  }
+}

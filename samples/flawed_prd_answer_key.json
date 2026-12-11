@@ -76,7 +76,7 @@
       "id": "solution-first",
       "flaw": "Problem statement opens with Kubernetes, microservices and GPT before the user problem",
       "check": "mentions",
-      "parts": ["feature_alignment", "prioritized_findings", "validation_scores"],
+      "parts": ["executive_summary", "section_checks", "feature_alignment", "prioritized_findings", "validation_scores"],
       "keywords": ["solution-first", "solution first", "kubernetes", "microservices"]
     },
     {
