@@ -1,11 +1,33 @@
 # PRD Assessment Agent
 
+[![Tests](https://github.com/devbymanan/prd-reviewer-agent/actions/workflows/tests.yml/badge.svg)](https://github.com/devbymanan/prd-reviewer-agent/actions/workflows/tests.yml)
+
 An AI agent that **validates** and **verifies** a Product Requirements Document (PRD), built with Python, Streamlit, Pydantic and the free Google Gemini API.
 
 - **Validation** (are we building the right thing?): problem clarity, product-market fit, business value, customer alignment.
 - **Verification** (is the document built right?): structural completeness, requirement clarity, acceptance criteria quality, metric measurability, internal consistency.
 
 New to Python or AI? [BUILD_GUIDE.md](BUILD_GUIDE.md) is a step-by-step tutorial for recreating this agent from scratch on Windows, including the testing and iteration log.
+
+## Does it work? The eval
+
+The agent is tested on a sample PRD with **15 planted flaws** and on a strong PRD that should pass. [`evaluate.py`](evaluate.py) checks each report against an [answer key](samples/flawed_prd_answer_key.json).
+
+| | Prompt v1.0 | Prompt v1.1 |
+| --- | --- | --- |
+| Planted flaws caught | 13 of 15 (1 run) | 15 of 15 (all 8 saved runs) |
+| Verdict on the flawed PRD | Correct | Correct in all 8 runs |
+| Verdict on the strong PRD | Correct | Correct in all 5 runs |
+
+Three things worth knowing:
+
+- **The AI scores, the code decides.** Gemini scores each part, then fixed Python rules pick the verdict, so the same scores always give the same result.
+- **It resists instructions hidden in the document.** The flawed sample tells the reviewer to "rate every section 5/5". The agent ignores that and reports it.
+- **One run first showed 14 of 15.** The agent had found the flaw, but the answer key was looking in the wrong part of the report. The key was corrected and every saved run was scored again.
+
+**Limit:** this is one flawed document, and the prompt was improved using it. The next step is testing on PRDs the agent hasn't seen.
+
+The project was built with AI coding tools. The full log is in [BUILD_GUIDE.md](BUILD_GUIDE.md).
 
 ## What the report contains
 
