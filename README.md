@@ -27,7 +27,7 @@ Three things worth knowing:
 
 **Limit:** this is one flawed document, and the prompt was improved using it. The next step is testing on PRDs the agent hasn't seen.
 
-The project was built with AI coding tools. The full log is in [BUILD_GUIDE.md](BUILD_GUIDE.md).
+The full build log is in [BUILD_GUIDE.md](BUILD_GUIDE.md).
 
 ## What the report contains
 
